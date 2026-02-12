@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 \# Log File Integrity Check Tool
 
 
@@ -44,3 +45,7 @@ Project URL
 https://github.com/shhrrv/log-integrity-check
 
 
+=======
+# log-integrity-check
+File Integrity Monitoring Tool using SHA-256
+>>>>>>> ee6debfbba95a9786480707f00ae4d0a5523f4b4
