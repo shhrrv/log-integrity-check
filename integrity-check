@@ -1,0 +1,120 @@
+#!/usr/bin/env python3
+
+import os
+import sys
+import hashlib
+import json
+
+DB_FILE = os.path.expanduser("~/.integrity_db.json")
+
+
+def compute_hash(filepath):
+    sha256 = hashlib.sha256()
+    try:
+        with open(filepath, 'rb') as f:
+            for chunk in iter(lambda: f.read(4096), b""):
+                sha256.update(chunk)
+        return sha256.hexdigest()
+    except Exception:
+        return None
+
+
+def get_files(path):
+    files = []
+
+    if os.path.isfile(path):
+        files.append(os.path.abspath(path))
+
+    elif os.path.isdir(path):
+        for root, _, filenames in os.walk(path):
+            for file in filenames:
+                full_path = os.path.join(root, file)
+                files.append(os.path.abspath(full_path))
+
+    return files
+
+
+def load_db():
+    if not os.path.exists(DB_FILE):
+        return {}
+    with open(DB_FILE, 'r') as f:
+        return json.load(f)
+
+
+def save_db(db):
+    with open(DB_FILE, 'w') as f:
+        json.dump(db, f, indent=4)
+
+
+def init(path):
+    db = load_db()
+    files = get_files(path)
+
+    for file in files:
+        file_hash = compute_hash(file)
+        if file_hash:
+            db[file] = file_hash
+
+    save_db(db)
+    print("Hashes stored successfully.")
+
+
+def check(path):
+    db = load_db()
+    files = get_files(path)
+
+    for file in files:
+        current_hash = compute_hash(file)
+
+        if file not in db:
+            print(f"{file} → Status: New file")
+
+        elif db[file] != current_hash:
+            print("Status: Modified (Hash mismatch)")
+
+        else:
+            print("Status: Unmodified")
+
+    # Check deleted files
+    for stored_file in db:
+        if not os.path.exists(stored_file):
+            print(f"{stored_file} → Status: Deleted")
+
+
+def update(path):
+    db = load_db()
+    files = get_files(path)
+
+    for file in files:
+        file_hash = compute_hash(file)
+        if file_hash:
+            db[file] = file_hash
+
+    save_db(db)
+    print("Hash updated successfully.")
+
+
+def main():
+    if len(sys.argv) < 3:
+        print("Usage: ./integrity-check [init|check|update] <path>")
+        sys.exit(1)
+
+    command = sys.argv[1]
+    path = sys.argv[2]
+
+    if command == "init":
+        init(path)
+
+    elif command == "check" or command == "-check":
+        check(path)
+
+    elif command == "update":
+        update(path)
+
+    else:
+        print("Invalid command")
+
+
+if __name__ == "__main__":
+    main()
+
